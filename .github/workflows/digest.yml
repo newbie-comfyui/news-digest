@@ -1,0 +1,36 @@
+name: 三日新闻速递
+
+# 每天北京时间 12:00 触发一次，脚本内部严格判断距基准日是否满 3 天，
+# 只有满 3 天才真正发邮件 —— 从而实现"严格每 3 天、中午 12 点发送"。
+# GitHub Actions 用 UTC 时间：北京时间 12:00 = UTC 04:00
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:  # 支持在 GitHub 页面手动点击运行，方便测试
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 安装依赖（仅 requests）
+        run: pip install requests
+
+      - name: 运行新闻聚合与邮件推送
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          ANCHOR_DATE: ${{ secrets.ANCHOR_DATE }}
+          PER_SECTION: '15'
+          SUMMARY_LIMIT: '120'
+        run: python news_bot.py
